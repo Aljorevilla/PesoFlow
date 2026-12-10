@@ -369,12 +369,12 @@ export function CutoffBudgetsSection({
                 <CardHeader
                   className={
                     p.isForecast
-                      ? 'bg-violet-500/10 border-b py-3 px-5 flex flex-row items-center justify-between gap-4'
-                      : 'bg-primary/10 border-b py-3 px-5 flex flex-row items-center justify-between gap-4'
+                      ? 'bg-violet-500/10 border-b py-3 px-4 sm:px-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5'
+                      : 'bg-primary/10 border-b py-3 px-4 sm:px-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5'
                   }
                 >
-                  <div className="flex items-center gap-2.5 flex-wrap">
-                    <CardTitle className="text-base uppercase tracking-wide">
+                  <div className="flex items-center gap-2 flex-wrap min-w-0">
+                    <CardTitle className="text-sm sm:text-base uppercase tracking-wide">
                       {p.periodLabel}
                     </CardTitle>
                     <Badge variant="outline">{CUTOFF_LABELS[cutoff]}</Badge>
@@ -384,8 +384,8 @@ export function CutoffBudgetsSection({
                       </Badge>
                     )}
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs text-muted-foreground hidden sm:inline">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span className="text-xs text-muted-foreground hidden sm:inline mr-1">
                       Pay Date: {p.payDate}
                     </span>
                     {p.isForecast && (
@@ -421,9 +421,9 @@ export function CutoffBudgetsSection({
                 </CardHeader>
 
                 <CardContent className="p-0">
-                  <div className="grid lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x">
+                  <div className="grid grid-cols-1 lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x">
                     {/* Left: Extra Income & Expenses Table */}
-                    <div className="lg:col-span-2 p-4 space-y-4">
+                    <div className="lg:col-span-2 p-3 sm:p-4 space-y-4 min-w-0">
                       {cutoffIncomes.length > 0 && (
                         <div className="space-y-1.5">
                           <p className="text-xs font-semibold uppercase tracking-wider text-emerald-600">
@@ -465,6 +465,184 @@ export function CutoffBudgetsSection({
                         </div>
                       )}
 
+                      {/* Mobile Stacked Cards (< md) */}
+                      <div className="md:hidden space-y-2.5">
+                        {cutoffExpenses.length === 0 && cutoffBills.length === 0 ? (
+                          <p className="text-center text-muted-foreground py-6 text-xs">
+                            No expenses for this cutoff. Click &ldquo;Expense&rdquo; above.
+                          </p>
+                        ) : (
+                          <>
+                            {cutoffBills.map((bill) => {
+                              const billDay = bill.dueDate.split('-')[2] ?? '01';
+                              const occurrenceDate = bill.isRecurring
+                                ? `${monthKey}-${billDay}`
+                                : bill.dueDate;
+                              const rawStatus = resolveItemStatus(bill, monthKey);
+                              const displayStatus = resolveBillDisplayStatus(
+                                bill,
+                                occurrenceDate,
+                                todayKey,
+                              );
+                              return (
+                                <div
+                                  key={`m-bill-${bill.id}`}
+                                  className="rounded-lg border p-3 space-y-2 text-sm"
+                                >
+                                  <div className="flex items-start justify-between gap-2">
+                                    <div className="min-w-0 space-y-1">
+                                      <p
+                                        className={`font-medium break-words ${
+                                          rawStatus === 'paid'
+                                            ? 'line-through text-muted-foreground'
+                                            : ''
+                                        }`}
+                                      >
+                                        {bill.name}
+                                      </p>
+                                      <div className="flex items-center gap-1.5 flex-wrap">
+                                        <Badge variant="secondary" className="text-[10px]">
+                                          Bills
+                                        </Badge>
+                                        {bill.isRecurring && (
+                                          <Badge variant="outline" className="text-[10px] gap-1">
+                                            <Repeat className="h-2.5 w-2.5" />
+                                            Recurring
+                                          </Badge>
+                                        )}
+                                      </div>
+                                    </div>
+                                    <span className="font-semibold shrink-0 tabular-nums">
+                                      {formatPhp(bill.amountCentavos)}
+                                    </span>
+                                  </div>
+                                  <div className="flex items-center justify-between gap-2 pt-1">
+                                    <Select
+                                      value={rawStatus}
+                                      onValueChange={(v) => {
+                                        if (v) {
+                                          void onSetBillStatus(
+                                            bill,
+                                            v as PaymentStatus,
+                                            monthKey,
+                                          );
+                                        }
+                                      }}
+                                    >
+                                      <SelectTrigger
+                                        className={`h-7 w-[104px] text-xs font-medium border ${getStatusBadgeClass(displayStatus)}`}
+                                      >
+                                        <SelectValue>
+                                          {getStatusLabel(displayStatus)}
+                                        </SelectValue>
+                                      </SelectTrigger>
+                                      <SelectContent>
+                                        {PAYMENT_STATUS_OPTIONS.map((opt) => (
+                                          <SelectItem key={opt.value} value={opt.value}>
+                                            {opt.label}
+                                          </SelectItem>
+                                        ))}
+                                      </SelectContent>
+                                    </Select>
+                                    <span className="text-[11px] text-muted-foreground">
+                                      Auto (Bills)
+                                    </span>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                            {cutoffExpenses.map((exp) => {
+                              const expStatus = resolveItemStatus(exp, p.id);
+                              return (
+                                <div
+                                  key={`m-exp-${exp.id}`}
+                                  className="rounded-lg border p-3 space-y-2 text-sm"
+                                >
+                                  <div className="flex items-start justify-between gap-2">
+                                    <div className="min-w-0 space-y-1">
+                                      <p
+                                        className={`font-medium break-words ${
+                                          expStatus === 'paid'
+                                            ? 'line-through text-muted-foreground'
+                                            : ''
+                                        }`}
+                                      >
+                                        {exp.name}
+                                      </p>
+                                      <div className="flex items-center gap-1.5 flex-wrap">
+                                        <Badge variant="secondary" className="text-[10px]">
+                                          {getCategoryName(exp.categoryId)}
+                                        </Badge>
+                                        {exp.isRecurring && (
+                                          <Badge variant="outline" className="text-[10px] gap-1">
+                                            <Repeat className="h-2.5 w-2.5" />
+                                            Recurring
+                                          </Badge>
+                                        )}
+                                      </div>
+                                    </div>
+                                    <span className="font-semibold shrink-0 tabular-nums">
+                                      {formatPhp(exp.amountCentavos)}
+                                    </span>
+                                  </div>
+                                  <div className="flex items-center justify-between gap-2 pt-1">
+                                    <Select
+                                      value={expStatus}
+                                      onValueChange={(v) => {
+                                        if (v) {
+                                          onSetExpenseStatus(
+                                            exp.id,
+                                            v as PaymentStatus,
+                                            p.id,
+                                          );
+                                        }
+                                      }}
+                                    >
+                                      <SelectTrigger
+                                        className={`h-7 w-[104px] text-xs font-medium border ${getStatusBadgeClass(expStatus)}`}
+                                      >
+                                        <SelectValue>
+                                          {getStatusLabel(expStatus)}
+                                        </SelectValue>
+                                      </SelectTrigger>
+                                      <SelectContent>
+                                        {PAYMENT_STATUS_OPTIONS.map((opt) => (
+                                          <SelectItem key={opt.value} value={opt.value}>
+                                            {opt.label}
+                                          </SelectItem>
+                                        ))}
+                                      </SelectContent>
+                                    </Select>
+                                    <div className="flex items-center gap-1">
+                                      <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon"
+                                        className="h-7 w-7"
+                                        onClick={() => openEditExpense(exp)}
+                                      >
+                                        <Pencil className="h-3.5 w-3.5" />
+                                      </Button>
+                                      <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon"
+                                        className="h-7 w-7 text-destructive hover:text-destructive"
+                                        onClick={() => onDeleteExpense(exp.id)}
+                                      >
+                                        <Trash2 className="h-3.5 w-3.5" />
+                                      </Button>
+                                    </div>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </>
+                        )}
+                      </div>
+
+                      {/* Desktop Table (>= md) */}
+                      <div className="hidden md:block">
                       <Table>
                         <TableHeader>
                           <TableRow>
@@ -654,10 +832,11 @@ export function CutoffBudgetsSection({
                           )}
                         </TableBody>
                       </Table>
+                      </div>
                     </div>
 
                     {/* Right: Cutoff Summary & Category Breakdown */}
-                    <div className="p-4 bg-muted/20 space-y-4">
+                    <div className="p-4 bg-muted/20 space-y-4 min-w-0">
                       <div className="space-y-2 text-sm">
                         <div className="flex justify-between">
                           <span className="text-muted-foreground">Total Income</span>

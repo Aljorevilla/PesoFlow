@@ -87,7 +87,7 @@ export function AppShell({
   };
 
   return (
-    <div className="min-h-screen bg-muted/30 text-foreground flex flex-col">
+    <div className="min-h-screen bg-muted/30 text-foreground flex flex-col overflow-x-hidden">
       {/* Desktop Auto-Hide Hover Sidebar */}
       <aside
         onMouseEnter={() => setIsSidebarHovered(true)}
@@ -321,7 +321,7 @@ export function AppShell({
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 pb-24 md:pb-8 max-w-[1440px] w-full mx-auto space-y-6">
+        <main className="flex-1 p-3 sm:p-6 lg:p-8 pb-24 md:pb-8 max-w-[1440px] w-full min-w-0 mx-auto space-y-6">
           {children}
         </main>
       </div>

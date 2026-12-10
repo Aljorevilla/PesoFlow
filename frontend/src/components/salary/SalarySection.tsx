@@ -167,7 +167,7 @@ export function SalarySection({
   return (
     <div className="grid gap-6 lg:grid-cols-5">
       {/* Interactive Salary Calculator */}
-      <Card className="lg:col-span-2">
+      <Card className="lg:col-span-2 min-w-0">
         <CardHeader>
           <CardTitle>Paycheck Calculator</CardTitle>
           <CardDescription>
@@ -218,7 +218,7 @@ export function SalarySection({
               </Tabs>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label htmlFor="pay-date">Pay Date</Label>
                 <Input
@@ -270,7 +270,7 @@ export function SalarySection({
             </div>
 
             {salaryMode === 'gross' && (
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <Label htmlFor="tax">Withholding Tax</Label>
                   <Input
@@ -355,12 +355,88 @@ export function SalarySection({
       </Card>
 
       {/* Paycheck History */}
-      <Card className="lg:col-span-3">
+      <Card className="lg:col-span-3 min-w-0">
         <CardHeader>
           <CardTitle>Paycheck History</CardTitle>
           <CardDescription>Actual and forecasted salary cutoffs</CardDescription>
         </CardHeader>
         <CardContent>
+          {/* Mobile Cards (< md) */}
+          <div className="md:hidden space-y-2.5">
+            {paychecks.length === 0 ? (
+              <p className="text-center text-muted-foreground py-6 text-xs">
+                No saved paychecks yet. Fill out the calculator and click &ldquo;Save Paycheck&rdquo;.
+              </p>
+            ) : (
+              paychecks.map((p) => {
+                const deductions =
+                  p.deductions.taxCentavos +
+                  p.deductions.sssCentavos +
+                  p.deductions.philHealthCentavos +
+                  p.deductions.pagIbigCentavos;
+                return (
+                  <div
+                    key={`m-pay-${p.id}`}
+                    className={`rounded-lg border p-3 space-y-2 text-sm ${
+                      p.isForecast ? 'bg-violet-500/5 border-dashed border-violet-400/70' : ''
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="font-medium">{p.periodLabel}</span>
+                          {p.isForecast && (
+                            <Badge className="bg-violet-500/15 text-violet-700 border-violet-500/30 text-[10px]">
+                              Forecast
+                            </Badge>
+                          )}
+                        </div>
+                        <p className="text-xs text-muted-foreground">{p.payDate}</p>
+                      </div>
+                      <span
+                        className={`font-semibold shrink-0 tabular-nums ${
+                          p.isForecast ? 'text-violet-700' : 'text-emerald-600'
+                        }`}
+                      >
+                        {formatPhp(p.netCentavos)}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground pt-1 border-t">
+                      <span>
+                        Gross {formatPhp(p.grossCentavos)} • Ded −{formatPhp(deductions)}
+                      </span>
+                      <div className="flex items-center gap-1 shrink-0">
+                        {p.isForecast && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="h-7 text-xs gap-1 text-emerald-700 border-emerald-500/40"
+                            onClick={() => openConfirmDialog(p)}
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            Received
+                          </Button>
+                        )}
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="h-7 w-7 text-destructive hover:text-destructive"
+                          onClick={() => void onDeletePaycheck(p.id)}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          {/* Desktop Table (>= md) */}
+          <div className="hidden md:block">
           <Table>
             <TableHeader>
               <TableRow>
@@ -444,6 +520,7 @@ export function SalarySection({
               )}
             </TableBody>
           </Table>
+          </div>
         </CardContent>
       </Card>
 

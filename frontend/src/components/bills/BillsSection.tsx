@@ -221,9 +221,9 @@ export function BillsSection({
   ];
 
   return (
-    <div className="grid gap-6 lg:grid-cols-4 items-start">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-4 items-start">
       {/* Left: Big Calendar Card */}
-      <Card className="lg:col-span-3">
+      <Card className="lg:col-span-3 min-w-0">
         <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
             <CardTitle className="text-lg">{monthLabel}</CardTitle>
@@ -232,7 +232,7 @@ export function BillsSection({
             </CardDescription>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <Button variant="outline" size="icon" onClick={goPrevMonth} aria-label="Previous month">
               <ChevronLeft className="h-4 w-4" />
             </Button>
@@ -269,7 +269,7 @@ export function BillsSection({
                 return (
                   <div
                     key={`empty-${idx}`}
-                    className="min-h-[110px] sm:min-h-[132px] rounded-lg bg-muted/25"
+                    className="min-h-[60px] sm:min-h-[132px] rounded-lg bg-muted/25"
                   />
                 );
               }
@@ -284,7 +284,7 @@ export function BillsSection({
                   key={dateKey}
                   onClick={() => openAddForDate(dateKey)}
                   className={cn(
-                    'min-h-[110px] sm:min-h-[132px] rounded-lg border p-2 cursor-pointer transition-colors hover:bg-muted/40 flex flex-col gap-1.5',
+                    'min-h-[60px] sm:min-h-[132px] rounded-lg border p-1 sm:p-2 cursor-pointer transition-colors hover:bg-muted/40 flex flex-col gap-1',
                     isToday && 'border-primary bg-primary/5 ring-1 ring-primary/30',
                   )}
                 >
@@ -318,7 +318,39 @@ export function BillsSection({
                     ))}
                   </div>
 
-                  <div className="space-y-1 overflow-y-auto max-h-[72px]">
+                  {/* Mobile compact dots (< sm) */}
+                  {(dayBills.length > 0 || dayBudgetBills.length > 0) && (
+                    <div className="flex sm:hidden flex-wrap gap-1 mt-auto">
+                      {dayBills.map((b) => {
+                        const displayStatus = resolveBillDisplayStatus(b, dateKey, todayKey);
+                        const dotColor =
+                          displayStatus === 'paid'
+                            ? 'bg-emerald-500'
+                            : displayStatus === 'overdue'
+                              ? 'bg-rose-500'
+                              : displayStatus === 'partial'
+                                ? 'bg-violet-500'
+                                : 'bg-amber-500';
+                        return (
+                          <span
+                            key={`dot-${dateKey}-${b.id}`}
+                            className={`h-2 w-2 rounded-full ${dotColor}`}
+                            title={`${b.name} (${getStatusLabel(displayStatus)})`}
+                          />
+                        );
+                      })}
+                      {dayBudgetBills.map((exp) => (
+                        <span
+                          key={`dot-${dateKey}-exp-${exp.id}`}
+                          className="h-2 w-2 rounded-full bg-rose-400"
+                          title={exp.name}
+                        />
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Desktop/Tablet pills (>= sm) */}
+                  <div className="hidden sm:block space-y-1 overflow-y-auto max-h-[84px]">
                     {dayBills.map((b) => {
                       const displayStatus = resolveBillDisplayStatus(b, dateKey, todayKey);
                       return (
