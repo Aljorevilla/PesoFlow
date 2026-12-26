@@ -581,12 +581,12 @@ export function SalarySection({
                         </div>
                         <div className="text-xs text-muted-foreground">{p.payDate}</div>
                       </TableCell>
-                      <TableCell className="text-right">{formatPhp(p.grossCentavos)}</TableCell>
-                      <TableCell className="text-right text-muted-foreground">
+                      <TableCell className="text-right font-money">{formatPhp(p.grossCentavos)}</TableCell>
+                      <TableCell className="text-right text-muted-foreground font-money">
                         −{formatPhp(deductions)}
                       </TableCell>
                       <TableCell
-                        className={`text-right font-semibold ${
+                        className={`text-right font-semibold font-money ${
                           p.isForecast ? 'text-violet-700' : 'text-emerald-600'
                         }`}
                       >

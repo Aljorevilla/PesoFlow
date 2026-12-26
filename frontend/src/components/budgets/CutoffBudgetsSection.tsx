@@ -417,7 +417,7 @@ export function CutoffBudgetsSection({
                   className={
                     p.isForecast
                       ? 'bg-violet-500/10 border-b py-3 px-4 sm:px-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5'
-                      : 'bg-primary/10 border-b py-3 px-4 sm:px-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5'
+                      : 'bg-slate-900/[0.035] border-b py-3 px-4 sm:px-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5'
                   }
                 >
                   <div className="flex items-center gap-2 flex-wrap min-w-0">
@@ -792,7 +792,7 @@ export function CutoffBudgetsSection({
                                         </SelectContent>
                                       </Select>
                                     </TableCell>
-                                    <TableCell className="text-right font-medium">
+                                    <TableCell className="text-right font-medium font-money">
                                       {formatPhp(bill.amountCentavos)}
                                     </TableCell>
                                     <TableCell className="text-right text-[11px] text-muted-foreground">
@@ -858,7 +858,7 @@ export function CutoffBudgetsSection({
                                         </SelectContent>
                                       </Select>
                                     </TableCell>
-                                    <TableCell className="text-right font-medium">
+                                    <TableCell className="text-right font-medium font-money">
                                       {formatPhp(exp.amountCentavos)}
                                     </TableCell>
                                     <TableCell className="text-right">
@@ -898,17 +898,17 @@ export function CutoffBudgetsSection({
                       <div className="space-y-2 text-sm">
                         <div className="flex justify-between">
                           <span className="text-muted-foreground">Total Income</span>
-                          <span className="font-semibold text-emerald-600">
+                          <span className="font-semibold text-emerald-600 font-money">
                             {formatPhp(totalIncome)}
                           </span>
                         </div>
                         <div className="flex justify-between">
                           <span className="text-muted-foreground">Total Expenses</span>
-                          <span className="font-semibold text-rose-600">
+                          <span className="font-semibold text-rose-600 font-money">
                             {formatPhp(totalExpenses)}
                           </span>
                         </div>
-                        <div className="flex justify-between text-xs text-muted-foreground">
+                        <div className="flex justify-between text-xs text-muted-foreground font-money">
                           <span>Paid: {formatPhp(paidTotal)}</span>
                           <span>Unpaid: {formatPhp(pendingTotal)}</span>
                         </div>
@@ -917,7 +917,7 @@ export function CutoffBudgetsSection({
                           <span className="font-medium">Difference</span>
                           <div className="flex items-center gap-2">
                             <span
-                              className={`font-bold ${
+                              className={`font-bold font-money ${
                                 isGood ? 'text-emerald-600' : 'text-rose-600'
                               }`}
                             >

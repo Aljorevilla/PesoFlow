@@ -108,18 +108,21 @@ export function OverviewSection({
       <div className="grid gap-4 sm:grid-cols-3">
         <Card
           onClick={() => setBreakdownType('income')}
-          className="cursor-pointer transition-all hover:border-primary/50 hover:shadow-md"
+          className="cursor-pointer border-t-2 border-t-emerald-600 transition-all hover:shadow-md"
         >
           <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
-            <CardTitle className="text-sm font-medium">Total Net Income</CardTitle>
-            <ArrowUpRight className="h-4 w-4 text-emerald-600" />
+            <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              Total Net Income
+            </CardTitle>
+            <div className="h-7 w-7 rounded-md bg-emerald-500/10 text-emerald-600 flex items-center justify-center">
+              <ArrowUpRight className="h-4 w-4" />
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl sm:text-3xl font-bold text-emerald-600 tabular-nums">
+            <div className="text-2xl sm:text-3xl font-bold text-emerald-600 font-money">
               {formatPhp(totalNetIncome)}
-              
-    </div>
-            <p className="text-xs text-muted-foreground mt-1">
+            </div>
+            <p className="text-xs text-muted-foreground mt-1.5">
               Across {actualPaychecks.length} actual paycheck
               {actualPaychecks.length === 1 ? '' : 's'}
               {totalForecastIncome > 0
@@ -131,17 +134,21 @@ export function OverviewSection({
 
         <Card
           onClick={() => setBreakdownType('expenses')}
-          className="cursor-pointer transition-all hover:border-primary/50 hover:shadow-md"
+          className="cursor-pointer border-t-2 border-t-rose-500 transition-all hover:shadow-md"
         >
           <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
-            <CardTitle className="text-sm font-medium">Expenses This Month</CardTitle>
-            <ArrowDownRight className="h-4 w-4 text-rose-600" />
+            <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              Expenses This Month
+            </CardTitle>
+            <div className="h-7 w-7 rounded-md bg-rose-500/10 text-rose-600 flex items-center justify-center">
+              <ArrowDownRight className="h-4 w-4" />
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl sm:text-3xl font-bold text-rose-600 tabular-nums">
+            <div className="text-2xl sm:text-3xl font-bold text-rose-600 font-money">
               {formatPhp(totalPlannedExpenses)}
-    </div>
-            <p className="text-xs text-muted-foreground mt-1">
+            </div>
+            <p className="text-xs text-muted-foreground mt-1.5">
               Across {totalExpenseCount} expense{totalExpenseCount === 1 ? '' : 's'} &amp; bills • Click for details
             </p>
           </CardContent>
@@ -149,24 +156,28 @@ export function OverviewSection({
 
         <Card
           onClick={() => setBreakdownType('latest')}
-          className="cursor-pointer transition-all hover:border-primary/50 hover:shadow-md"
+          className="cursor-pointer border-t-2 border-t-primary transition-all hover:shadow-md"
         >
           <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
-            <CardTitle className="text-sm font-medium">Latest Paycheck</CardTitle>
-            <CalendarClock className="h-4 w-4 text-muted-foreground" />
+            <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              Latest Paycheck
+            </CardTitle>
+            <div className="h-7 w-7 rounded-md bg-primary/10 text-primary flex items-center justify-center">
+              <CalendarClock className="h-4 w-4" />
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl sm:text-3xl font-bold tabular-nums">
+            <div className="text-2xl sm:text-3xl font-bold font-money">
               {latestPaycheck ? formatPhp(latestPaycheck.netCentavos) : '—'}
-    </div>
-            <p className="text-xs text-muted-foreground mt-1">
+            </div>
+            <p className="text-xs text-muted-foreground mt-1.5">
               {latestPaycheck
                 ? `${latestPaycheck.periodLabel} • Click for details`
                 : 'No paychecks saved yet'}
             </p>
           </CardContent>
         </Card>
-    </div>
+      </div>
 
       {/* Category Breakdown & Recent Paychecks */}
       <div className="grid gap-6 lg:grid-cols-2">
@@ -197,10 +208,10 @@ export function OverviewSection({
                   <div key={cat.id} className="space-y-1.5">
                     <div className="flex items-center justify-between text-sm">
                       <span className="font-medium">{cat.name}</span>
-                      <span className="text-muted-foreground">
+                      <span className="text-muted-foreground font-money text-xs sm:text-sm">
                         {formatPhp(catTotal)} ({pct}%)
                       </span>
-    </div>
+                    </div>
                     <Progress value={pct} />
     </div>
                 );

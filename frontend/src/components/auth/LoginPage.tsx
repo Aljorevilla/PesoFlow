@@ -80,12 +80,23 @@ export function LoginPage() {
               className="h-14 w-14 rounded-2xl object-cover shadow-md"
             />
             <span className="text-4xl sm:text-5xl font-extrabold tracking-tight text-foreground">
-              Peso<span className="text-violet-600">Flow</span>
+              Peso<span className="text-emerald-600">Flow</span>
             </span>
           </div>
-          <p className="text-lg sm:text-xl text-foreground/85 max-w-md mx-auto lg:mx-0 leading-relaxed">
-            Track your salary, plan every cutoff, and take control of your cashflow.
+          <p className="text-lg sm:text-xl text-foreground/80 max-w-md mx-auto lg:mx-0 leading-relaxed">
+            Track your salary, forecast upcoming cutoffs, and stay on top of every peso.
           </p>
+          <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2 pt-1">
+            <span className="rounded-full border bg-background px-3 py-1 text-xs font-medium text-muted-foreground shadow-2xs">
+              Salary &amp; Forecasts
+            </span>
+            <span className="rounded-full border bg-background px-3 py-1 text-xs font-medium text-muted-foreground shadow-2xs">
+              Cutoff Budgets
+            </span>
+            <span className="rounded-full border bg-background px-3 py-1 text-xs font-medium text-muted-foreground shadow-2xs">
+              Bills Calendar
+            </span>
+          </div>
         </div>
 
         {/* Right: Login Card */}
@@ -151,7 +162,7 @@ export function LoginPage() {
 
                     <Button
                       type="button"
-                      className="bg-violet-600 hover:bg-violet-700 text-white font-semibold px-6 h-10"
+                      className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-6 h-10"
                       onClick={() => {
                         setSignupError(null);
                         setSignupOpen(true);
@@ -221,7 +232,7 @@ export function LoginPage() {
             <DialogFooter className="pt-2">
               <Button
                 type="submit"
-                className="w-full bg-violet-600 hover:bg-violet-700 text-white font-semibold h-10"
+                className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold h-10"
                 disabled={submitting}
               >
                 {submitting ? 'Creating account...' : 'Sign Up'}

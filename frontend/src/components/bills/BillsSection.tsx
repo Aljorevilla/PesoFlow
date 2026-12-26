@@ -469,7 +469,7 @@ export function BillsSection({
                       >
                         {bill.name}
                       </span>
-                      <span className="font-semibold shrink-0">
+                      <span className="font-semibold shrink-0 font-money">
                         {formatPhp(bill.amountCentavos)}
                       </span>
                     </div>

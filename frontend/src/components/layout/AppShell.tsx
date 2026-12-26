@@ -140,7 +140,7 @@ export function AppShell({
                 title={item.label}
                 className={cn(
                   'h-10 transition-all',
-                  isActive && 'bg-violet-600/10 text-violet-700 hover:bg-violet-600/15 hover:text-violet-700 font-medium',
+                  isActive && 'bg-emerald-600/10 text-emerald-700 hover:bg-emerald-600/15 hover:text-emerald-700 font-semibold',
                   isSidebarHovered ? 'justify-start px-3 gap-3' : 'justify-center px-0',
                 )}
                 onClick={() => handleSelect(item.id)}
@@ -341,7 +341,7 @@ export function AppShell({
               onClick={() => handleSelect(item.id)}
               className={cn(
                 'flex flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors',
-                isActive ? 'text-primary' : 'text-muted-foreground hover:text-foreground',
+                isActive ? 'text-emerald-700 font-semibold' : 'text-muted-foreground hover:text-foreground',
               )}
             >
               <Icon className="h-4 w-4" />
