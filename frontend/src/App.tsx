@@ -73,6 +73,7 @@ export function App() {
           onSetExpenseStatus={budgets.setExpenseStatus}
           onSetBillStatus={setBillStatus}
           onMarkPaycheckReceived={(id) => updatePaycheck(id, { isForecast: false })}
+          onUpdatePaycheck={updatePaycheck}
         />
       )}
 

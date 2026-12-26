@@ -80,6 +80,10 @@ interface CutoffBudgetsSectionProps {
   onSetExpenseStatus: (expenseId: string, status: PaymentStatus, periodKey: string) => void;
   onSetBillStatus: (bill: BillItem, status: PaymentStatus, monthKey: string) => Promise<void>;
   onMarkPaycheckReceived: (paycheckId: string) => Promise<void>;
+  onUpdatePaycheck: (
+    id: string,
+    partial: Partial<Omit<Paycheck, 'id'>>,
+  ) => Promise<void>;
 }
 
 const CUTOFF_LABELS: Record<ExpenseCutoffTarget, string> = {
@@ -105,6 +109,7 @@ export function CutoffBudgetsSection({
   onSetExpenseStatus,
   onSetBillStatus,
   onMarkPaycheckReceived,
+  onUpdatePaycheck,
 }: CutoffBudgetsSectionProps) {
   const [todayKey] = useState(() => new Date().toISOString().slice(0, 10));
   // Settings Dialog (Categories)
@@ -130,6 +135,13 @@ export function CutoffBudgetsSection({
   const [incName, setIncName] = useState('');
   const [incAmount, setIncAmount] = useState('');
   const [incPaycheckId, setIncPaycheckId] = useState('');
+
+  // Edit Forecast Paycheck Dialog
+  const [editingForecastPaycheck, setEditingForecastPaycheck] = useState<Paycheck | null>(null);
+  const [forecastPeriodInput, setForecastPeriodInput] = useState('');
+  const [forecastPayDateInput, setForecastPayDateInput] = useState('');
+  const [forecastNetInput, setForecastNetInput] = useState('');
+  const [savingForecast, setSavingForecast] = useState(false);
 
   const sortedPaychecks = [...paychecks].sort((a, b) =>
     b.payDate.localeCompare(a.payDate),
@@ -270,6 +282,41 @@ export function CutoffBudgetsSection({
     setIncomeDialogOpen(false);
   };
 
+  const openEditForecastDialog = (paycheckId: string) => {
+    const found = paychecks.find((p) => p.id === paycheckId);
+    if (!found) return;
+    setEditingForecastPaycheck(found);
+    setForecastPeriodInput(found.periodLabel);
+    setForecastPayDateInput(found.payDate);
+    setForecastNetInput((found.netCentavos / 100).toFixed(2));
+  };
+
+  const handleSaveForecastEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingForecastPaycheck) return;
+    const nextNet = parsePesoInput(forecastNetInput);
+    if (!forecastPeriodInput.trim() || !forecastPayDateInput || nextNet <= 0) return;
+
+    setSavingForecast(true);
+    try {
+      const totalDed =
+        editingForecastPaycheck.deductions.taxCentavos +
+        editingForecastPaycheck.deductions.sssCentavos +
+        editingForecastPaycheck.deductions.philHealthCentavos +
+        editingForecastPaycheck.deductions.pagIbigCentavos;
+      await onUpdatePaycheck(editingForecastPaycheck.id, {
+        periodLabel: forecastPeriodInput.trim(),
+        payDate: forecastPayDateInput,
+        netCentavos: nextNet,
+        grossCentavos: nextNet + totalDed,
+        isForecast: true,
+      });
+      setEditingForecastPaycheck(null);
+    } finally {
+      setSavingForecast(false);
+    }
+  };
+
   const handleAddCategorySubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newCategoryName.trim()) return;
@@ -389,15 +436,26 @@ export function CutoffBudgetsSection({
                       Pay Date: {p.payDate}
                     </span>
                     {p.isForecast && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="h-7 text-xs gap-1 text-emerald-700 border-emerald-500/40 hover:bg-emerald-500/10"
-                        onClick={() => void onMarkPaycheckReceived(p.id)}
-                      >
-                        <CheckCircle2 className="h-3.5 w-3.5" />
-                        Mark Received
-                      </Button>
+                      <>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="h-7 text-xs gap-1"
+                          onClick={() => openEditForecastDialog(p.id)}
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                          Edit Forecast
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="h-7 text-xs gap-1 text-emerald-700 border-emerald-500/40 hover:bg-emerald-500/10"
+                          onClick={() => void onMarkPaycheckReceived(p.id)}
+                        >
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                          Mark Received
+                        </Button>
+                      </>
                     )}
                     <Button
                       variant="ghost"
@@ -1239,6 +1297,77 @@ export function CutoffBudgetsSection({
               </Button>
               <Button type="submit">
                 {editingIncomeId ? 'Save Changes' : 'Add Income'}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Forecast Paycheck Dialog */}
+      <Dialog
+        open={editingForecastPaycheck !== null}
+        onOpenChange={(open) => {
+          if (!open) setEditingForecastPaycheck(null);
+        }}
+      >
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Edit Forecast Paycheck</DialogTitle>
+            <DialogDescription>
+              Update your forecasted paycheck details. All linked expenses remain intact.
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handleSaveForecastEdit} className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="budget-edit-pay-date">Pay Date</Label>
+                <Input
+                  id="budget-edit-pay-date"
+                  type="date"
+                  value={forecastPayDateInput}
+                  onChange={(e) => setForecastPayDateInput(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="budget-edit-period">Period</Label>
+                <Input
+                  id="budget-edit-period"
+                  value={forecastPeriodInput}
+                  onChange={(e) => setForecastPeriodInput(e.target.value)}
+                  required
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="budget-edit-net">Forecasted Net Pay (PHP)</Label>
+              <Input
+                id="budget-edit-net"
+                type="number"
+                min="0.01"
+                step="0.01"
+                value={forecastNetInput}
+                onChange={(e) => setForecastNetInput(e.target.value)}
+                required
+              />
+            </div>
+
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setEditingForecastPaycheck(null)}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                className="bg-violet-600 hover:bg-violet-700 text-white"
+                disabled={savingForecast}
+              >
+                {savingForecast ? 'Saving...' : 'Save Changes'}
               </Button>
             </DialogFooter>
           </form>
