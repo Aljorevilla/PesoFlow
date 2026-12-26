@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CheckCircle2, Info, Sparkles, Trash2 } from 'lucide-react';
+import { CheckCircle2, Info, Pencil, Sparkles, Trash2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -84,6 +84,18 @@ export function SalarySection({
   const [confirmNetInput, setConfirmNetInput] = useState('');
   const [confirming, setConfirming] = useState(false);
 
+  // Edit Forecast Dialog
+  const [editingForecast, setEditingForecast] = useState<Paycheck | null>(null);
+  const [editMode, setEditMode] = useState<'gross' | 'net'>('gross');
+  const [editPayDate, setEditPayDate] = useState('');
+  const [editPeriodLabel, setEditPeriodLabel] = useState('');
+  const [editGrossInput, setEditGrossInput] = useState('');
+  const [editTaxInput, setEditTaxInput] = useState('');
+  const [editSssInput, setEditSssInput] = useState('');
+  const [editPhilHealthInput, setEditPhilHealthInput] = useState('');
+  const [editPagIbigInput, setEditPagIbigInput] = useState('');
+  const [savingEdit, setSavingEdit] = useState(false);
+
   const grossCentavos = parsePesoInput(grossInput);
   const taxCentavos = salaryMode === 'net' ? 0 : parsePesoInput(taxInput);
   const sssCentavos = salaryMode === 'net' ? 0 : parsePesoInput(sssInput);
@@ -138,6 +150,86 @@ export function SalarySection({
   const openConfirmDialog = (paycheck: Paycheck) => {
     setConfirmingPaycheck(paycheck);
     setConfirmNetInput((paycheck.netCentavos / 100).toFixed(2));
+  };
+
+  const openEditForecast = (paycheck: Paycheck) => {
+    const hasDeductions =
+      paycheck.deductions.taxCentavos +
+        paycheck.deductions.sssCentavos +
+        paycheck.deductions.philHealthCentavos +
+        paycheck.deductions.pagIbigCentavos >
+      0;
+    setEditingForecast(paycheck);
+    setEditMode(hasDeductions ? 'gross' : 'net');
+    setEditPayDate(paycheck.payDate);
+    setEditPeriodLabel(paycheck.periodLabel);
+    setEditGrossInput(
+      ((hasDeductions ? paycheck.grossCentavos : paycheck.netCentavos) / 100).toFixed(2),
+    );
+    setEditTaxInput(
+      paycheck.deductions.taxCentavos > 0
+        ? (paycheck.deductions.taxCentavos / 100).toFixed(2)
+        : '',
+    );
+    setEditSssInput(
+      paycheck.deductions.sssCentavos > 0
+        ? (paycheck.deductions.sssCentavos / 100).toFixed(2)
+        : '',
+    );
+    setEditPhilHealthInput(
+      paycheck.deductions.philHealthCentavos > 0
+        ? (paycheck.deductions.philHealthCentavos / 100).toFixed(2)
+        : '',
+    );
+    setEditPagIbigInput(
+      paycheck.deductions.pagIbigCentavos > 0
+        ? (paycheck.deductions.pagIbigCentavos / 100).toFixed(2)
+        : '',
+    );
+  };
+
+  const handleEditPayDateChange = (nextDate: string) => {
+    setEditPayDate(nextDate);
+    if (nextDate) {
+      const parsed = new Date(`${nextDate}T00:00:00`);
+      if (!Number.isNaN(parsed.getTime())) {
+        setEditPeriodLabel(getCurrentPeriodLabel(parsed, paySchedule));
+      }
+    }
+  };
+
+  const editGrossCentavos = parsePesoInput(editGrossInput);
+  const editTaxCentavos = editMode === 'net' ? 0 : parsePesoInput(editTaxInput);
+  const editSssCentavos = editMode === 'net' ? 0 : parsePesoInput(editSssInput);
+  const editPhilHealthCentavos = editMode === 'net' ? 0 : parsePesoInput(editPhilHealthInput);
+  const editPagIbigCentavos = editMode === 'net' ? 0 : parsePesoInput(editPagIbigInput);
+  const editTotalDeductions =
+    editTaxCentavos + editSssCentavos + editPhilHealthCentavos + editPagIbigCentavos;
+  const editNetCentavos = Math.max(0, editGrossCentavos - editTotalDeductions);
+
+  const handleSaveEditForecast = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingForecast || !editPeriodLabel.trim() || editGrossCentavos <= 0) return;
+
+    setSavingEdit(true);
+    try {
+      await onUpdatePaycheck(editingForecast.id, {
+        payDate: editPayDate,
+        periodLabel: editPeriodLabel.trim(),
+        grossCentavos: editGrossCentavos,
+        deductions: {
+          taxCentavos: editTaxCentavos,
+          sssCentavos: editSssCentavos,
+          philHealthCentavos: editPhilHealthCentavos,
+          pagIbigCentavos: editPagIbigCentavos,
+        },
+        netCentavos: editNetCentavos,
+        isForecast: true,
+      });
+      setEditingForecast(null);
+    } finally {
+      setSavingEdit(false);
+    }
   };
 
   const handleConfirmActual = async (e: React.FormEvent) => {
@@ -407,16 +499,28 @@ export function SalarySection({
                       </span>
                       <div className="flex items-center gap-1 shrink-0">
                         {p.isForecast && (
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            className="h-7 text-xs gap-1 text-emerald-700 border-emerald-500/40"
-                            onClick={() => openConfirmDialog(p)}
-                          >
-                            <CheckCircle2 className="h-3.5 w-3.5" />
-                            Received
-                          </Button>
+                          <>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              className="h-7 w-7"
+                              aria-label={`Edit ${p.periodLabel}`}
+                              onClick={() => openEditForecast(p)}
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              className="h-7 text-xs gap-1 text-emerald-700 border-emerald-500/40"
+                              onClick={() => openConfirmDialog(p)}
+                            >
+                              <CheckCircle2 className="h-3.5 w-3.5" />
+                              Received
+                            </Button>
+                          </>
                         )}
                         <Button
                           type="button"
@@ -491,16 +595,28 @@ export function SalarySection({
                       <TableCell className="text-right">
                         <div className="flex justify-end items-center gap-1">
                           {p.isForecast && (
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              className="h-7 text-xs gap-1 text-emerald-700 border-emerald-500/40 hover:bg-emerald-500/10"
-                              onClick={() => openConfirmDialog(p)}
-                            >
-                              <CheckCircle2 className="h-3.5 w-3.5" />
-                              Received
-                            </Button>
+                            <>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                className="h-7 w-7"
+                                aria-label={`Edit ${p.periodLabel}`}
+                                onClick={() => openEditForecast(p)}
+                              >
+                                <Pencil className="h-3.5 w-3.5" />
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="h-7 text-xs gap-1 text-emerald-700 border-emerald-500/40 hover:bg-emerald-500/10"
+                                onClick={() => openConfirmDialog(p)}
+                              >
+                                <CheckCircle2 className="h-3.5 w-3.5" />
+                                Received
+                              </Button>
+                            </>
                           )}
                           <Button
                             type="button"
@@ -564,6 +680,159 @@ export function SalarySection({
               </Button>
               <Button type="submit" disabled={confirming}>
                 {confirming ? 'Updating...' : 'Confirm Actual Paycheck'}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Forecast Paycheck Dialog */}
+      <Dialog
+        open={editingForecast !== null}
+        onOpenChange={(open) => {
+          if (!open) setEditingForecast(null);
+        }}
+      >
+        <DialogContent className="max-w-md max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Edit Forecast Paycheck</DialogTitle>
+            <DialogDescription>
+              Update your forecasted paycheck details. All linked budget expenses stay intact.
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handleSaveEditForecast} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label>Paycheck Type</Label>
+              <Tabs
+                value={editMode}
+                onValueChange={(v) => setEditMode(v as 'gross' | 'net')}
+              >
+                <TabsList className="grid w-full grid-cols-2">
+                  <TabsTrigger value="gross">Gross Salary</TabsTrigger>
+                  <TabsTrigger value="net">Net Salary</TabsTrigger>
+                </TabsList>
+              </Tabs>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="edit-pay-date">Pay Date</Label>
+                <Input
+                  id="edit-pay-date"
+                  type="date"
+                  value={editPayDate}
+                  onChange={(e) => handleEditPayDateChange(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="edit-period-label">Period</Label>
+                <Input
+                  id="edit-period-label"
+                  value={editPeriodLabel}
+                  onChange={(e) => setEditPeriodLabel(e.target.value)}
+                  required
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-gross-pay">
+                {editMode === 'net' ? 'Net Pay (PHP)' : 'Gross Pay (PHP)'}
+              </Label>
+              <Input
+                id="edit-gross-pay"
+                type="number"
+                min="0.01"
+                step="0.01"
+                placeholder="0.00"
+                value={editGrossInput}
+                onChange={(e) => setEditGrossInput(e.target.value)}
+                required
+              />
+            </div>
+
+            {editMode === 'gross' && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="edit-tax">Withholding Tax</Label>
+                  <Input
+                    id="edit-tax"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    placeholder="0.00"
+                    value={editTaxInput}
+                    onChange={(e) => setEditTaxInput(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="edit-sss">SSS</Label>
+                  <Input
+                    id="edit-sss"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    placeholder="0.00"
+                    value={editSssInput}
+                    onChange={(e) => setEditSssInput(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="edit-philhealth">PhilHealth</Label>
+                  <Input
+                    id="edit-philhealth"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    placeholder="0.00"
+                    value={editPhilHealthInput}
+                    onChange={(e) => setEditPhilHealthInput(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="edit-pagibig">Pag-IBIG</Label>
+                  <Input
+                    id="edit-pagibig"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    placeholder="0.00"
+                    value={editPagIbigInput}
+                    onChange={(e) => setEditPagIbigInput(e.target.value)}
+                  />
+                </div>
+              </div>
+            )}
+
+            <Separator />
+
+            <div className="space-y-1.5 text-sm">
+              <div className="flex justify-between text-muted-foreground">
+                <span>Total Deductions</span>
+                <span>−{formatPhp(editTotalDeductions)}</span>
+              </div>
+              <div className="flex justify-between text-base font-bold">
+                <span>Estimated Net Pay</span>
+                <span className="text-violet-700">{formatPhp(editNetCentavos)}</span>
+              </div>
+            </div>
+
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setEditingForecast(null)}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                className="bg-violet-600 hover:bg-violet-700 text-white"
+                disabled={savingEdit || editGrossCentavos <= 0}
+              >
+                {savingEdit ? 'Saving...' : 'Save Changes'}
               </Button>
             </DialogFooter>
           </form>
