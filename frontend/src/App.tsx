@@ -43,6 +43,8 @@ export function App() {
           paychecks={paychecks}
           bills={bills}
           semiMonthlyData={budgets.data}
+          onSetExpenseStatus={budgets.setExpenseStatus}
+          onSetBillStatus={setBillStatus}
         />
       )}
 

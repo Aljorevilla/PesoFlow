@@ -1,5 +1,10 @@
 import { useState } from 'react';
-import { ArrowDownRight, ArrowUpRight, CalendarClock } from 'lucide-react';
+import {
+  ArrowDownRight,
+  ArrowUpRight,
+  CalendarClock,
+  CheckCircle2,
+} from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import {
   Card,
@@ -25,23 +30,35 @@ import { isExpenseActiveInCutoff } from '@/lib/expenses';
 import type { BillItem } from '@/types/bills';
 import type { SemiMonthlyBudgetData } from '@/types/budgeting';
 import type { Paycheck } from '@/types/finance';
+import {
+  getStatusBadgeClass,
+  getStatusLabel,
+  resolveBillDisplayStatus,
+  resolveItemStatus,
+  type PaymentStatus,
+} from '@/types/status';
 
 interface OverviewSectionProps {
   paychecks: Paycheck[];
   bills: BillItem[];
   semiMonthlyData: SemiMonthlyBudgetData;
+  onSetExpenseStatus: (expenseId: string, status: PaymentStatus, periodKey: string) => void;
+  onSetBillStatus: (bill: BillItem, status: PaymentStatus, monthKey: string) => Promise<void>;
 }
 
 export function OverviewSection({
   paychecks,
   bills,
   semiMonthlyData,
+  onSetExpenseStatus,
+  onSetBillStatus,
 }: OverviewSectionProps) {
   const [breakdownType, setBreakdownType] = useState<
     'income' | 'expenses' | 'latest' | null
   >(null);
 
-  const [currentMonthPrefix] = useState(() => new Date().toISOString().slice(0, 7));
+  const [todayKey] = useState(() => new Date().toISOString().slice(0, 10));
+  const currentMonthPrefix = todayKey.slice(0, 7);
 
   const getCategoryName = (categoryId: string) =>
     semiMonthlyData.categories.find((c) => c.id === categoryId)?.name ?? 'Uncategorized';
@@ -67,33 +84,66 @@ export function OverviewSection({
   const thisMonthExpenseEntries = thisMonthPaychecks.flatMap((p) => {
     const day = Number.parseInt(p.payDate.split('-')[2] ?? '1', 10);
     const cutoff = day <= 15 ? 'first_half' : 'second_half';
+    const monthKey = p.payDate.slice(0, 7);
 
     const cutoffExpenses = semiMonthlyData.expenses
       .filter((e) => isExpenseActiveInCutoff(e, p.id, p.payDate))
-      .map((e) => ({
-        key: `${p.id}-exp-${e.id}`,
-        name: e.name,
-        categoryId: e.categoryId,
-        categoryLabel: getCategoryName(e.categoryId),
-        periodLabel: p.periodLabel,
-        amountCentavos: e.amountCentavos,
-        isBill: false,
-      }));
+      .map((e) => {
+        const rawStatus = resolveItemStatus(e, p.id);
+        return {
+          key: `${p.id}-exp-${e.id}`,
+          itemId: e.id,
+          name: e.name,
+          categoryId: e.categoryId,
+          categoryLabel: getCategoryName(e.categoryId),
+          periodLabel: p.periodLabel,
+          periodKey: p.id,
+          monthKey,
+          amountCentavos: e.amountCentavos,
+          isBill: false as const,
+          rawBill: null,
+          rawStatus,
+          displayStatus: rawStatus,
+        };
+      });
 
     const cutoffBills = bills
       .filter((b) => isBillActiveInCutoff(b, p.payDate, cutoff))
-      .map((b) => ({
-        key: `${p.id}-bill-${b.id}`,
-        name: b.name,
-        categoryId: '',
-        categoryLabel: 'Bills',
-        periodLabel: p.periodLabel,
-        amountCentavos: b.amountCentavos,
-        isBill: true,
-      }));
+      .map((b) => {
+        const billDay = b.dueDate.split('-')[2] ?? '01';
+        const occurrenceDate = b.isRecurring ? `${monthKey}-${billDay}` : b.dueDate;
+        const rawStatus = resolveItemStatus(b, monthKey);
+        const displayStatus = resolveBillDisplayStatus(b, occurrenceDate, todayKey);
+        return {
+          key: `${p.id}-bill-${b.id}`,
+          itemId: b.id,
+          name: b.name,
+          categoryId: '',
+          categoryLabel: 'Bills',
+          periodLabel: p.periodLabel,
+          periodKey: p.id,
+          monthKey,
+          amountCentavos: b.amountCentavos,
+          isBill: true as const,
+          rawBill: b,
+          rawStatus,
+          displayStatus,
+        };
+      });
 
     return [...cutoffBills, ...cutoffExpenses];
   });
+
+  const unpaidItems = thisMonthExpenseEntries
+    .filter((item) => item.rawStatus !== 'paid' && item.rawStatus !== 'skipped')
+    .sort((a, b) => {
+      const rank = { overdue: 0, pending: 1, partial: 2, skipped: 3, paid: 4 };
+      return rank[a.displayStatus] - rank[b.displayStatus];
+    });
+  const totalUnpaidCentavos = unpaidItems.reduce(
+    (acc, item) => acc + item.amountCentavos,
+    0,
+  );
 
   const totalPlannedExpenses = thisMonthExpenseEntries.reduce(
     (acc, item) => acc + item.amountCentavos,
@@ -178,6 +228,84 @@ export function OverviewSection({
           </CardContent>
         </Card>
       </div>
+
+      {/* Unpaid Items Widget */}
+      <Card>
+        <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3">
+          <div>
+            <CardTitle>Unpaid This Month</CardTitle>
+            <CardDescription>
+              {unpaidItems.length === 0
+                ? 'All expenses and bills for this month are settled.'
+                : `${unpaidItems.length} item${unpaidItems.length === 1 ? '' : 's'} still unpaid`}
+            </CardDescription>
+          </div>
+          {unpaidItems.length > 0 && (
+            <div className="text-left sm:text-right">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                Remaining Due
+              </p>
+              <p className="text-lg font-bold text-rose-600 font-money">
+                {formatPhp(totalUnpaidCentavos)}
+              </p>
+            </div>
+          )}
+        </CardHeader>
+        <CardContent>
+          {unpaidItems.length === 0 ? (
+            <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 px-4 py-3 text-sm text-emerald-700 flex items-center gap-2">
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
+              <span>You&apos;re all caught up for this month!</span>
+            </div>
+          ) : (
+            <div className="grid gap-2.5 sm:grid-cols-2">
+              {unpaidItems.map((item) => (
+                <div
+                  key={item.key}
+                  className="rounded-lg border bg-card px-3.5 py-2.5 flex items-center justify-between gap-3"
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-sm font-medium truncate">{item.name}</span>
+                      <Badge
+                        variant="outline"
+                        className={`text-[10px] ${getStatusBadgeClass(item.displayStatus)}`}
+                      >
+                        {getStatusLabel(item.displayStatus)}
+                      </Badge>
+                    </div>
+                    <p className="text-xs text-muted-foreground truncate mt-0.5">
+                      {item.categoryLabel} • {item.periodLabel}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="text-sm font-semibold font-money">
+                      {formatPhp(item.amountCentavos)}
+                    </span>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="h-7 text-xs gap-1 text-emerald-700 border-emerald-500/40 hover:bg-emerald-500/10"
+                      onClick={() => {
+                        if (item.isBill && item.rawBill) {
+                          void onSetBillStatus(item.rawBill, 'paid', item.monthKey);
+                        } else {
+                          onSetExpenseStatus(item.itemId, 'paid', item.periodKey);
+                        }
+                      }}
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      Paid
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       {/* Category Breakdown & Recent Paychecks */}
       <div className="grid gap-6 lg:grid-cols-2">
