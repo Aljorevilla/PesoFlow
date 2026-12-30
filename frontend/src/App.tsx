@@ -85,7 +85,6 @@ export function App() {
           onSaveBill={saveBill}
           onDeleteBill={deleteBill}
           onDeleteBudgetExpense={budgets.deleteExpense}
-          onSetBillStatus={setBillStatus}
         />
       )}
     </AppShell>
