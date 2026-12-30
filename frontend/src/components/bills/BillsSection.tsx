@@ -431,40 +431,41 @@ export function BillsSection({
               bills.map((bill) => (
                 <div
                   key={bill.id}
-                  className="rounded-lg border px-3 py-2.5 text-sm space-y-1.5"
+                  className="rounded-lg border bg-card px-3.5 py-3 text-sm space-y-2 transition-colors hover:bg-muted/30"
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <span className="font-medium leading-snug break-words">
-                      {bill.name}
-                    </span>
-                    <span className="font-semibold shrink-0 font-money">
-                      {formatPhp(bill.amountCentavos)}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-xs text-muted-foreground">
-                        {bill.isRecurring
-                          ? bill.endDate
-                            ? `${bill.dueDate} → ${bill.endDate}`
-                            : `Starts: ${bill.dueDate}`
-                          : `Due: ${bill.dueDate}`}
+                    <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+                      <span className="font-medium leading-snug break-words">
+                        {bill.name}
                       </span>
                       {bill.isRecurring && (
-                        <Badge variant="secondary" className="text-[10px] gap-1">
+                        <Badge variant="secondary" className="text-[10px] gap-1 shrink-0">
                           <Repeat className="h-2.5 w-2.5" />
                           Monthly
                         </Badge>
                       )}
                     </div>
+                    <span className="font-semibold shrink-0 font-money">
+                      {formatPhp(bill.amountCentavos)}
+                    </span>
+                  </div>
 
-                    <div className="flex items-center gap-1 shrink-0">
+                  <div className="flex items-center justify-between gap-2 pt-1 border-t border-border/60">
+                    <span className="text-xs text-muted-foreground font-money truncate">
+                      {bill.isRecurring
+                        ? bill.endDate
+                          ? `${bill.dueDate} → ${bill.endDate}`
+                          : `Starts: ${bill.dueDate}`
+                        : `Due: ${bill.dueDate}`}
+                    </span>
+
+                    <div className="flex items-center gap-0.5 shrink-0">
                       <Button
                         type="button"
                         variant="ghost"
                         size="icon"
                         className="h-7 w-7"
+                        aria-label={`Edit ${bill.name}`}
                         onClick={() => openEditBill(bill)}
                       >
                         <Pencil className="h-3.5 w-3.5" />
@@ -474,6 +475,7 @@ export function BillsSection({
                         variant="ghost"
                         size="icon"
                         className="h-7 w-7 text-destructive hover:text-destructive"
+                        aria-label={`Delete ${bill.name}`}
                         onClick={() => void onDeleteBill(bill.id)}
                       >
                         <Trash2 className="h-3.5 w-3.5" />
