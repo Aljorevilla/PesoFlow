@@ -26,6 +26,13 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { isBillActiveOnDate } from '@/lib/bills';
 import { formatPhp, parsePesoInput } from '@/lib/currency';
 import { cn } from '@/lib/utils';
@@ -35,7 +42,10 @@ import type { Paycheck } from '@/types/finance';
 import {
   getStatusBadgeClass,
   getStatusLabel,
+  PAYMENT_STATUS_OPTIONS,
   resolveBillDisplayStatus,
+  resolveItemStatus,
+  type PaymentStatus,
 } from '@/types/status';
 
 interface BillsSectionProps {
@@ -45,6 +55,7 @@ interface BillsSectionProps {
   onSaveBill: (bill: Omit<BillItem, 'id'>, existingId?: string) => Promise<void>;
   onDeleteBill: (id: string) => Promise<void>;
   onDeleteBudgetExpense: (id: string) => void;
+  onSetBillStatus: (bill: BillItem, status: PaymentStatus, monthKey: string) => Promise<void>;
 }
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -62,6 +73,7 @@ export function BillsSection({
   onSaveBill,
   onDeleteBill,
   onDeleteBudgetExpense,
+  onSetBillStatus,
 }: BillsSectionProps) {
   const [todayDate] = useState(() => new Date());
   const todayKey = formatDateKey(
@@ -90,6 +102,7 @@ export function BillsSection({
     month: 'long',
     year: 'numeric',
   });
+  const viewMonthKey = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}`;
 
   // Bills category expenses from Budgets tab
   const billsCategoryIds = new Set(
@@ -428,62 +441,108 @@ export function BillsSection({
                 No bills scheduled yet. Click any date on the calendar to add one.
               </p>
             ) : (
-              bills.map((bill) => (
-                <div
-                  key={bill.id}
-                  className="rounded-lg border bg-card px-3.5 py-3 text-sm space-y-2 transition-colors hover:bg-muted/30"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-center gap-1.5 flex-wrap min-w-0">
-                      <span className="font-medium leading-snug break-words">
-                        {bill.name}
+              bills.map((bill) => {
+                const targetMonthKey = bill.isRecurring
+                  ? viewMonthKey
+                  : bill.dueDate.slice(0, 7);
+                const billDay = bill.dueDate.split('-')[2] ?? '01';
+                const occurrenceDate = bill.isRecurring
+                  ? `${viewMonthKey}-${billDay}`
+                  : bill.dueDate;
+                const rawStatus = resolveItemStatus(bill, targetMonthKey);
+                const displayStatus = resolveBillDisplayStatus(
+                  bill,
+                  occurrenceDate,
+                  todayKey,
+                );
+                return (
+                  <div
+                    key={bill.id}
+                    className="rounded-lg border bg-card px-3.5 py-3 text-sm space-y-2 transition-colors hover:bg-muted/30"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+                        <span
+                          className={cn(
+                            'font-medium leading-snug break-words',
+                            rawStatus === 'paid' && 'line-through text-muted-foreground',
+                          )}
+                        >
+                          {bill.name}
+                        </span>
+                        {bill.isRecurring && (
+                          <Badge variant="secondary" className="text-[10px] gap-1 shrink-0">
+                            <Repeat className="h-2.5 w-2.5" />
+                            Monthly
+                          </Badge>
+                        )}
+                      </div>
+                      <span className="font-semibold shrink-0 font-money">
+                        {formatPhp(bill.amountCentavos)}
                       </span>
-                      {bill.isRecurring && (
-                        <Badge variant="secondary" className="text-[10px] gap-1 shrink-0">
-                          <Repeat className="h-2.5 w-2.5" />
-                          Monthly
-                        </Badge>
-                      )}
                     </div>
-                    <span className="font-semibold shrink-0 font-money">
-                      {formatPhp(bill.amountCentavos)}
-                    </span>
-                  </div>
 
-                  <div className="flex items-center justify-between gap-2 pt-1 border-t border-border/60">
-                    <span className="text-xs text-muted-foreground font-money truncate">
+                    <p className="text-xs text-muted-foreground font-money truncate">
                       {bill.isRecurring
                         ? bill.endDate
                           ? `${bill.dueDate} → ${bill.endDate}`
                           : `Starts: ${bill.dueDate}`
                         : `Due: ${bill.dueDate}`}
-                    </span>
+                    </p>
 
-                    <div className="flex items-center gap-0.5 shrink-0">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="h-7 w-7"
-                        aria-label={`Edit ${bill.name}`}
-                        onClick={() => openEditBill(bill)}
+                    <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-border/60">
+                      <Select
+                        value={rawStatus}
+                        onValueChange={(v) => {
+                          if (v) {
+                            void onSetBillStatus(
+                              bill,
+                              v as PaymentStatus,
+                              targetMonthKey,
+                            );
+                          }
+                        }}
                       >
-                        <Pencil className="h-3.5 w-3.5" />
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="h-7 w-7 text-destructive hover:text-destructive"
-                        aria-label={`Delete ${bill.name}`}
-                        onClick={() => void onDeleteBill(bill.id)}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
+                        <SelectTrigger
+                          className={`h-7 w-[104px] text-xs font-medium border ${getStatusBadgeClass(displayStatus)}`}
+                        >
+                          <SelectValue>{getStatusLabel(displayStatus)}</SelectValue>
+                        </SelectTrigger>
+                        <SelectContent>
+                          {PAYMENT_STATUS_OPTIONS.map((opt) => (
+                            <SelectItem key={opt.value} value={opt.value}>
+                              {opt.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+
+                      <div className="flex items-center gap-0.5 shrink-0">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="h-7 w-7"
+                          aria-label={`Edit ${bill.name}`}
+                          onClick={() => openEditBill(bill)}
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="h-7 w-7 text-destructive hover:text-destructive"
+                          aria-label={`Delete ${bill.name}`}
+                          onClick={() => void onDeleteBill(bill.id)}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))
+                );
+              })
             )}
           </CardContent>
         </Card>
