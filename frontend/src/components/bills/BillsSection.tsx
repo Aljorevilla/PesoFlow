@@ -94,6 +94,7 @@ export function BillsSection({
   const [billDueDate, setBillDueDate] = useState(todayKey);
   const [billEndDate, setBillEndDate] = useState('');
   const [billRecurring, setBillRecurring] = useState(false);
+  const [billStatus, setBillStatus] = useState<PaymentStatus>('pending');
   const [saving, setSaving] = useState(false);
 
   const firstDayOfMonth = new Date(viewYear, viewMonth, 1).getDay();
@@ -145,6 +146,7 @@ export function BillsSection({
     setBillDueDate(dateKey);
     setBillEndDate('');
     setBillRecurring(false);
+    setBillStatus('pending');
     setDialogOpen(true);
   };
 
@@ -162,10 +164,12 @@ export function BillsSection({
     setBillDueDate(matchedPaycheck?.payDate ?? todayKey);
     setBillEndDate('');
     setBillRecurring(false);
+    setBillStatus('pending');
     setDialogOpen(true);
   };
 
   const openEditBill = (bill: BillItem) => {
+    const targetMonthKey = bill.isRecurring ? viewMonthKey : bill.dueDate.slice(0, 7);
     setEditingId(bill.id);
     setSourceExpenseId(undefined);
     setBillName(bill.name);
@@ -173,6 +177,7 @@ export function BillsSection({
     setBillDueDate(bill.dueDate);
     setBillEndDate(bill.endDate ?? '');
     setBillRecurring(bill.isRecurring);
+    setBillStatus(resolveItemStatus(bill, targetMonthKey));
     setDialogOpen(true);
   };
 
@@ -183,12 +188,21 @@ export function BillsSection({
     if (billRecurring && billEndDate && billEndDate < billDueDate) return;
     setSaving(true);
     try {
+      const existingBill = editingId ? bills.find((b) => b.id === editingId) : undefined;
       const payload: Omit<BillItem, 'id'> = {
         name: billName.trim(),
         amountCentavos,
         dueDate: billDueDate,
         isRecurring: billRecurring,
         ...(billRecurring && billEndDate ? { endDate: billEndDate } : {}),
+        ...(billRecurring
+          ? {
+              statusByPeriod: {
+                ...(existingBill?.statusByPeriod ?? {}),
+                [viewMonthKey]: billStatus,
+              },
+            }
+          : { status: billStatus }),
       };
       await onSaveBill(payload, editingId);
       if (sourceExpenseId) {
@@ -597,7 +611,7 @@ export function BillsSection({
                 </div>
               )}
 
-              <div className="space-y-1.5 sm:col-span-2">
+              <div className="space-y-1.5">
                 <Label htmlFor="bill-amount">Amount (PHP)</Label>
                 <Input
                   id="bill-amount"
@@ -609,6 +623,27 @@ export function BillsSection({
                   onChange={(e) => setBillAmount(e.target.value)}
                   required
                 />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label>Status {billRecurring ? `(${monthLabel})` : ''}</Label>
+                <Select
+                  value={billStatus}
+                  onValueChange={(v) => {
+                    if (v) setBillStatus(v as PaymentStatus);
+                  }}
+                >
+                  <SelectTrigger className={`w-full font-medium border ${getStatusBadgeClass(billStatus)}`}>
+                    <SelectValue>{getStatusLabel(billStatus)}</SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {PAYMENT_STATUS_OPTIONS.map((opt) => (
+                      <SelectItem key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
             </div>
 
