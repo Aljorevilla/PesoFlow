@@ -73,7 +73,6 @@ export function BillsSection({
   onSaveBill,
   onDeleteBill,
   onDeleteBudgetExpense,
-  onSetBillStatus,
 }: BillsSectionProps) {
   const [todayDate] = useState(() => new Date());
   const todayKey = formatDateKey(
@@ -446,91 +445,43 @@ export function BillsSection({
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Scheduled &amp; Recurring Bills</CardTitle>
-            <CardDescription>All bills tracked on your calendar</CardDescription>
+            <CardTitle className="text-base">Recurring Bills</CardTitle>
+            <CardDescription>Bills that repeat every month</CardDescription>
           </CardHeader>
           <CardContent className="space-y-2.5">
-            {bills.length === 0 ? (
+            {bills.filter((b) => b.isRecurring).length === 0 ? (
               <p className="text-sm text-muted-foreground">
-                No bills scheduled yet. Click any date on the calendar to add one.
+                No recurring bills yet. Add a bill and check Recurring Monthly Bill to track it here.
               </p>
             ) : (
-              bills.map((bill) => {
-                const targetMonthKey = bill.isRecurring
-                  ? viewMonthKey
-                  : bill.dueDate.slice(0, 7);
-                const billDay = bill.dueDate.split('-')[2] ?? '01';
-                const occurrenceDate = bill.isRecurring
-                  ? `${viewMonthKey}-${billDay}`
-                  : bill.dueDate;
-                const rawStatus = resolveItemStatus(bill, targetMonthKey);
-                const displayStatus = resolveBillDisplayStatus(
-                  bill,
-                  occurrenceDate,
-                  todayKey,
-                );
-                return (
+              bills
+                .filter((b) => b.isRecurring)
+                .map((bill) => (
                   <div
                     key={bill.id}
-                    className="rounded-lg border bg-card px-3.5 py-3 text-sm space-y-2 transition-colors hover:bg-muted/30"
+                    className="rounded-lg border bg-card px-3.5 py-3 text-sm space-y-1.5 transition-colors hover:bg-muted/30"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-1.5 flex-wrap min-w-0">
-                        <span
-                          className={cn(
-                            'font-medium leading-snug break-words',
-                            rawStatus === 'paid' && 'line-through text-muted-foreground',
-                          )}
-                        >
+                        <span className="font-medium leading-snug break-words">
                           {bill.name}
                         </span>
-                        {bill.isRecurring && (
-                          <Badge variant="secondary" className="text-[10px] gap-1 shrink-0">
-                            <Repeat className="h-2.5 w-2.5" />
-                            Monthly
-                          </Badge>
-                        )}
+                        <Badge variant="secondary" className="text-[10px] gap-1 shrink-0">
+                          <Repeat className="h-2.5 w-2.5" />
+                          Monthly
+                        </Badge>
                       </div>
                       <span className="font-semibold shrink-0 font-money">
                         {formatPhp(bill.amountCentavos)}
                       </span>
                     </div>
 
-                    <p className="text-xs text-muted-foreground font-money truncate">
-                      {bill.isRecurring
-                        ? bill.endDate
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs text-muted-foreground font-money truncate">
+                        {bill.endDate
                           ? `${bill.dueDate} → ${bill.endDate}`
-                          : `Starts: ${bill.dueDate}`
-                        : `Due: ${bill.dueDate}`}
-                    </p>
-
-                    <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-border/60">
-                      <Select
-                        value={rawStatus}
-                        onValueChange={(v) => {
-                          if (v) {
-                            void onSetBillStatus(
-                              bill,
-                              v as PaymentStatus,
-                              targetMonthKey,
-                            );
-                          }
-                        }}
-                      >
-                        <SelectTrigger
-                          className={`h-7 w-[104px] text-xs font-medium border ${getStatusBadgeClass(displayStatus)}`}
-                        >
-                          <SelectValue>{getStatusLabel(displayStatus)}</SelectValue>
-                        </SelectTrigger>
-                        <SelectContent>
-                          {PAYMENT_STATUS_OPTIONS.map((opt) => (
-                            <SelectItem key={opt.value} value={opt.value}>
-                              {opt.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-
+                          : `Starts: ${bill.dueDate}`}
+                      </p>
                       <div className="flex items-center gap-0.5 shrink-0">
                         <Button
                           type="button"
@@ -555,8 +506,7 @@ export function BillsSection({
                       </div>
                     </div>
                   </div>
-                );
-              })
+                ))
             )}
           </CardContent>
         </Card>
